@@ -1,0 +1,135 @@
+--// Emerson Hub V2.6.4 //--
+
+if game.CoreGui:FindFirstChild("EmersonHub") then
+    game.CoreGui.EmersonHub:Destroy()
+end
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local UserInputService = game:GetService("UserInputService")
+
+-- Panel principal
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "EmersonHub"
+ScreenGui.Parent = game.CoreGui
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 320, 0, 380)
+MainFrame.Position = UDim2.new(0.25, 0, 0.25, 0)
+MainFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+MainFrame.BorderSizePixel = 2
+MainFrame.Parent = ScreenGui
+MainFrame.Active = true
+MainFrame.Draggable = true
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.BackgroundTransparency = 1
+Title.Text = "🦷 Emerson Hub V2.6.4"
+Title.TextColor3 = Color3.fromRGB(0, 0, 0)
+Title.TextScaled = true
+Title.Font = Enum.Font.GothamBold
+Title.Parent = MainFrame
+
+-- Funciones
+local TP1Pos = nil
+local MultiJumpEnabled = false
+local SpeedBoostEnabled = false
+local NoclipEnabled = false
+local Jumping = false
+local JumpConnection
+
+-- Notificaciones (estilo V2.1)
+local function Notify(msg)
+    game.StarterGui:SetCore("SendNotification", {
+        Title = "Emerson Hub",
+        Text = msg,
+        Duration = 2
+    })
+end
+
+-- Botón generador
+local function CreateButton(name, order, callback)
+    local Button = Instance.new("TextButton")
+    Button.Size = UDim2.new(1, -20, 0, 35)
+    Button.Position = UDim2.new(0, 10, 0, 50 + (order * 40))
+    Button.Text = name
+    Button.TextColor3 = Color3.fromRGB(0, 0, 0)
+    Button.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
+    Button.BorderColor3 = Color3.fromRGB(255, 0, 255)
+    Button.Font = Enum.Font.Gotham
+    Button.TextScaled = true
+    Button.Parent = MainFrame
+
+    Button.MouseButton1Click:Connect(callback)
+end
+
+-- Opciones
+CreateButton("TP 1", 0, function()
+    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+        TP1Pos = LocalPlayer.Character.HumanoidRootPart.CFrame
+        Notify("TP 1 guardado ✅")
+    end
+end)
+
+CreateButton("TP 2", 1, function()
+    if TP1Pos and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+        LocalPlayer.Character.HumanoidRootPart.CFrame = TP1Pos
+        Notify("Teletransportado a TP 1 🚀")
+    end
+end)
+
+-- Multi Jump (V2.6.3 mejorado + controlado)
+CreateButton("Multi Jump", 2, function()
+    MultiJumpEnabled = not MultiJumpEnabled
+    Notify(MultiJumpEnabled and "Multi Jump ON" or "Multi Jump OFF")
+
+    if JumpConnection then
+        JumpConnection:Disconnect()
+        JumpConnection = nil
+    end
+
+    if MultiJumpEnabled then
+        JumpConnection = game:GetService("UserInputService").JumpRequest:Connect(function()
+            if LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+                LocalPlayer.Character:FindFirstChildOfClass("Humanoid"):ChangeState("Jumping")
+            end
+        end)
+    end
+end)
+
+-- Speed Boost
+CreateButton("Speed Boost", 3, function()
+    SpeedBoostEnabled = not SpeedBoostEnabled
+    if SpeedBoostEnabled then
+        LocalPlayer.Character:WaitForChild("Humanoid").WalkSpeed = 48
+        Notify("Speed Boost ON ⚡")
+    else
+        LocalPlayer.Character:WaitForChild("Humanoid").WalkSpeed = 16
+        Notify("Speed Boost OFF ❌")
+    end
+end)
+
+-- Noclip
+CreateButton("Noclip", 4, function()
+    NoclipEnabled = not NoclipEnabled
+    Notify(NoclipEnabled and "Noclip ON" or "Noclip OFF")
+end)
+
+game:GetService("RunService").Stepped:Connect(function()
+    if NoclipEnabled and LocalPlayer.Character then
+        for _, part in pairs(LocalPlayer.Character:GetDescendants()) do
+            if part:IsA("BasePart") and part.CanCollide then
+                part.CanCollide = false
+            end
+        end
+    end
+end)
+
+-- Minimizar con Ctrl Izquierdo (LeftControl)
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if not gameProcessed and input.KeyCode == Enum.KeyCode.LeftControl then
+        MainFrame.Visible = not MainFrame.Visible
+        Notify(MainFrame.Visible and "Panel mostrado 🟢" or "Panel oculto 🔴")
+    end
+end)
